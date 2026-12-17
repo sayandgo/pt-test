@@ -59,7 +59,10 @@ function pick(m,n){
 }
 self.addEventListener('push',e=>{
   let m={};try{m=e.data?e.data.json():{};}catch(_){m={};}
-  e.waitUntil(note().then(n=>{const p=pick(m,n);
+  /* Portuguese demo: once a week the daily reminder may say that the next island waits (the game puts that line in the note) */
+  e.waitUntil(Promise.all([note(),caches.open(NOTE).then(c=>c.match('pt-nudge')).then(r=>r?r.text():'0').catch(()=>'0')]).then(([n,last])=>{
+    let p;if((m.k||'daily')==='daily'&&n&&n.t&&Array.isArray(n.t.pt1)&&Date.now()-(+last||0)>6.5*864e5){p={key:'pt1',line:n.t.pt1,go:'remind'};caches.open(NOTE).then(c=>c.put('pt-nudge',new Response(String(Date.now())))).catch(()=>{});}
+    else p=pick(m,n);
     return Promise.all([self.registration.showNotification(p.line[0],{body:p.line[1],icon:'notify-192.png',badge:'notify-badge-96.png',tag:'sayandgo',renotify:false,lang:n&&n.lang||'en',data:{go:p.go,test:m.k==='test'}}),m.k==='test'?0:tally('sent')]);}));
 });
 /* a tap opens the game, or brings back the copy that is already open (two copies would fight over the microphone) */
