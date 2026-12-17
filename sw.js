@@ -41,7 +41,7 @@ self.addEventListener('fetch',e=>{
    nothing about the child leaves the phone. One reminder at a time (tag): a new one replaces the old ===== */
 const NOTE='sayandgo-note',NIGHT=1140;
 /* used only when the game's note is missing; no names, so Buddy stays a secret for children who have not met him */
-const FALL={d1:['English time 🏝️','A few words today. Ready, steady, go!'],back:['English time 🏝️','Come back for 5 minutes. Everything is still there.'],pause:['Reminders paused','They start again when you play.'],test:['Say&Go','It works! 🔔']};
+const FALL={d1:['Hora do português 🏝️','Algumas palavras hoje. Já, já, vai!'],back:['Hora do português 🏝️','Volte por 5 minutos. Tudo continua aqui.'],pause:['Lembretes pausados','Voltam quando você jogar.'],test:['Say&Go','Funciona! 🔔']};
 const note=()=>caches.open(NOTE).then(c=>c.match('push-note')).then(r=>r?r.json():null).catch(()=>null);
 /* sent and opened this month, for the parents' Progress tab */
 const tally=k=>caches.open(NOTE).then(async c=>{const m=new Date().toLocaleDateString('sv').slice(0,7),r=await c.match('push-stat');let j=r?await r.json().catch(()=>({})):{};
