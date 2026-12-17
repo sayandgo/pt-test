@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>pt-BR speech check (test)</title>
+<style>
+body{font:16px system-ui,sans-serif;margin:0;padding:12px;background:#f4f7fb;color:#12233d}
+h1{font-size:18px;margin:0 0 8px}
+.box{background:#fff;border-radius:12px;padding:10px;margin:8px 0;box-shadow:0 1px 3px #0002}
+button{font:inherit;padding:8px 12px;border-radius:10px;border:0;background:#2f7fe0;color:#fff}
+button.g{background:#6a7a90}
+#words{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.w{border:2px solid #d5deea;border-radius:10px;padding:6px;text-align:center;background:#fff}
+.w b{display:block;font-size:30px}.w span{font-size:16px}
+.w.ok{border-color:#2fb85a;background:#eafbf0}.w.near{border-color:#e8a020;background:#fff6e0}.w.no{border-color:#e0504a;background:#fdeceb}
+.w small{display:block;color:#556;font-size:12px;min-height:30px}
+pre{white-space:pre-wrap;font-size:12px;margin:0}
+label{margin-right:8px}
+</style></head><body>
+<h1>Brazilian Portuguese (pt-BR) speech check</h1>
+<div class="box" id="env">Checking the browser…</div>
+<div class="box">
+ Who is speaking: <select id="who"><option>adult, native speaker</option><option>adult, learner</option><option>child, native speaker</option><option>child, learner</option></select>
+ <label><input type="checkbox" id="loc"> on-device only (processLocally)</label>
+ <p style="margin:6px 0 0;font-size:14px">Tap a card and say the word in Portuguese, once. The 🔊 button says the word with the phone voice. Green = the word is among the 5 guesses, yellow = very close, red = no.</p>
+</div>
+<div class="box" id="words"></div>
+<div class="box"><b id="sum">No tries yet</b><br>
+ <button id="copy">Copy the log</button> <button class="g" id="clr">Clear</button>
+ <pre id="log"></pre></div>
+<script>
+(function(){
+const W=[['gato','🐱'],['cachorro','🐶'],['vaca','🐄'],['pato','🦆'],['peixe','🐟'],['cavalo','🐴'],['porco','🐷'],['ovelha','🐑'],['galinha','🐔'],['coelho','🐰'],
+['maçã','🍎'],['pão','🍞'],['leite','🥛'],['banana','🍌'],['água','💧'],['ovo','🥚'],
+['mão','✋'],['olho','👁️'],['nariz','👃'],['boca','👄'],['pé','🦶'],['orelha','👂'],
+['casa','🏠'],['bola','⚽'],['livro','📖'],['cama','🛏️'],['sol','☀️'],['lua','🌙'],['flor','🌸'],['carro','🚗'],
+['vermelho','🔴'],['azul','🔵'],['amarelo','🟡'],['verde','🟢'],
+['pular','🦘'],['correr','🏃'],['nadar','🏊'],['obrigado','🙏'],
+['mamãe','👩'],['coração','❤️'],
+['um gato preto','🐈‍⬛'],['uma casa grande','🏡'],['eu vejo um cachorro','👀🐶'],['eu quero água','🙋💧']];
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const $=id=>document.getElementById(id);
+const fold=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){const m=[];for(let i=0;i<=a.length;i++)m[i]=[i];for(let j=1;j<=b.length;j++)m[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length];}
+let rows=[],busy=false;
+const env=[];
+env.push('Browser: '+navigator.userAgent);
+env.push('SpeechRecognition: '+(SR?'yes':'NO (Firefox etc.)'));
+env.push('processLocally in API: '+(SR&&('processLocally' in SR.prototype)?'yes':'no'));
+$('env').innerText=env.join('\n');
+(async()=>{
+ if(SR&&typeof SR.available==='function'){
+  try{const st=await SR.available({langs:['pt-BR'],processLocally:true});env.push('pt-BR pack on device: '+st);}catch(e){env.push('SR.available error: '+e);}
+ } else env.push('SR.available: not supported (online only)');
+ let vs=[];const load=()=>{vs=(speechSynthesis.getVoices()||[]);};load();
+ setTimeout(()=>{load();const pt=vs.filter(v=>/^pt/i.test(v.lang.replace('_','-')));
+  env.push('pt voices: '+(pt.length?pt.map(v=>v.name+' ('+v.lang+')').join(', '):'none')+'. pt-BR: '+pt.filter(v=>/pt[-_]BR/i.test(v.lang)).length);
+  $('env').innerText=env.join('\n');},800);
+ $('env').innerText=env.join('\n');
+})();
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';
+ const v=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+function render(){const g=$('words');g.innerHTML='';W.forEach(([w,e],i)=>{
+ const d=document.createElement('div');d.className='w';d.id='w'+i;
+ d.innerHTML='<b>'+e+'</b><span>'+w+'</span><small></small><button class="g" data-s="'+i+'">🔊</button>';
+ d.addEventListener('click',ev=>{if(ev.target.dataset.s!=null){speak(w);return;}listen(i);});g.append(d);});}
+function listen(i){
+ if(!SR){alert('This browser has no speech recognition. Open it in Chrome or Safari.');return;}
+ if(busy)return;busy=true;
+ const [w]=W[i],card=$('w'+i),sm=card.querySelector('small');
+ card.className='w';sm.textContent='listening…';
+ const r=new SR();r.lang='pt-BR';r.continuous=false;r.interimResults=false;r.maxAlternatives=5;
+ if($('loc').checked)r.processLocally=true;
+ const t0=Date.now();let got=false;
+ r.onresult=ev=>{got=true;const res=ev.results[ev.results.length-1],alts=[];
+  for(let k=0;k<res.length;k++)alts.push({t:res[k].transcript.trim(),c:res[k].confidence});
+  const target=fold(w);let status='no';
+  const exact=alts.some(a=>fold(a.t)===target||fold(a.t).split(' ').includes(target));
+  if(exact)status='ok';else if(alts.some(a=>{const f=fold(a.t);return lev(f,target)<=Math.max(1,Math.floor(target.length/4));}))status='near';
+  card.className='w '+status;sm.textContent=alts.map(a=>a.t+' ('+(a.c?a.c.toFixed(2):'?')+')').join(' | ');
+  rows.push({w,status,who:$('who').value,local:$('loc').checked,ms:Date.now()-t0,alts:alts.map(a=>a.t).join(' | ')});sum();};
+ r.onerror=ev=>{got=true;sm.textContent='error: '+ev.error;card.className='w no';rows.push({w,status:'error:'+ev.error,who:$('who').value,local:$('loc').checked,ms:Date.now()-t0,alts:''});sum();};
+ r.onnomatch=()=>{got=true;sm.textContent='nothing recognized';card.className='w no';rows.push({w,status:'nomatch',who:$('who').value,local:$('loc').checked,ms:Date.now()-t0,alts:''});sum();};
+ r.onend=()=>{busy=false;if(!got){sm.textContent='silence';card.className='w no';rows.push({w,status:'silence',who:$('who').value,local:$('loc').checked,ms:Date.now()-t0,alts:''});sum();}};
+ try{r.start();}catch(e){busy=false;sm.textContent='did not start: '+e;}
+}
+function sum(){
+ const by={};rows.forEach(r=>{const k=r.who+(r.local?' (on device)':' (online)');(by[k]=by[k]||{n:0,ok:0,near:0}).n++;if(r.status==='ok')by[k].ok++;if(r.status==='near')by[k].near++;});
+ $('sum').innerText=Object.keys(by).map(k=>k+': found '+by[k].ok+' of '+by[k].n+', close '+by[k].near).join('\n')||'No tries yet';
+ $('log').textContent=env.join('\n')+'\n\n'+rows.map(r=>[r.who,r.local?'local':'online',r.w,r.status,r.ms+'ms',r.alts].join('\t')).join('\n');}
+$('copy').onclick=()=>{navigator.clipboard.writeText($('log').textContent).then(()=>alert('Copied'),()=>alert('Could not copy, select the text by hand'));};
+$('clr').onclick=()=>{rows=[];sum();render();};
+render();sum();
+})();
+</script></body></html>
