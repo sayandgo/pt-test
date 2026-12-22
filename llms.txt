@@ -1,0 +1,12 @@
+# Say&Go Português
+
+> Jogo de voz no navegador para crianças de 4 a 7 anos. A criança diz a palavra em português em voz alta e o herói corre.
+
+- Grátis para começar: a ilha dos Animais, a ilha do Natal e a vila do Papai Noel são grátis.
+- Mais ilhas abrem com um código de acesso (6 ou 12 meses, pagamento único).
+- Sem anúncios, sem cadastro. O jogo não guarda nem envia áudio; o reconhecimento de fala é feito pelo navegador ou aparelho.
+- Funciona no celular, no tablet e no computador, direto no navegador; pode ser instalado como app.
+
+Site: https://pt.sayandgo.app/
+Privacidade: https://pt.sayandgo.app/privacy.html
+Termos: https://pt.sayandgo.app/termos.html
